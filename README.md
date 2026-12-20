@@ -132,4 +132,4 @@ See [experiment details and failures](docs/reproduction.md), [dataset access](do
 
 **Arda Edil** · Computer Science, University of Michigan
 
-Independent research software. Software license approval is pending. Source availability alone does not grant redistribution rights.
+Independent research software. TactIQ software is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). Third-party code, datasets, footage and model weights retain their own terms.
