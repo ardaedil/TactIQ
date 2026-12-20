@@ -1,0 +1,68 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>SetPiece · Corner review</title>
+<style>body{margin:3vw auto;max-width:1300px;padding:10px;background:#091622;color:#e8f0f5;font:16px/1.5 Segoe UI,Arial}section{background:#122839;border-radius:18px;padding:19px;min-width:0}main{display:grid;grid-template-columns:1.7fr 1fr;gap:20px}canvas,input[type=range]{width:100%}button,input,select,textarea{max-width:100%;padding:9px;background:#1a3646;border:1px solid #446779;color:white;border-radius:6px;margin:4px}button,select{cursor:pointer}small,a,b{color:#73f0cc}button:hover{background:#26725f}textarea{width:90%}@media(max-width:900px){main{grid-template-columns:1fr}}</style>
+<small>TACTIQ　 /　 SET PIECE 3.0　　 •　　 PRIVATE REVIEW</small><h1>Bundesliga corner review</h1>
+<main><section><select id="which"></select><button id="next">Next →</button>
+<canvas width=1050 height=680 id="field"></canvas>
+<input type=range min=0 max=125 value=25 id="seek">
+<button id="play">Play / pause</button><button onclick="step(-1)">−1</button><button onclick="step(1)">+1</button><b id="stamp"></b>
+<p>25 Hz provider coordinates · provider Z in metres, no video. The ball is hidden before the estimated restart. Select a player on the pitch or from the list.</p>
+<label><input type=checkbox id="show" disabled>Reveal automated suggestions after blind review</label>
+<div id="suggestions"></div></section>
+<section><b>Independent observation</b>
+<p>Reviewer <input id="reviewer" placeholder="Pseudonymous ID"> Version <input id="revision" type=number value=1 min=1></p>
+<select id="phase"><option>Initial contact</option><option>Subsequent contact</option><option>No visible interaction</option></select>
+<select id="actor"></select>
+<p>Other possible IDs <input id="others" placeholder="0_4,1_7"></p><select id="side"><option>Unknown</option><option>Attack</option><option>Defense</option><option>Contested</option></select><select id="body"><option>Unknown surface</option><option>Head hypothesis</option><option>Foot hypothesis</option><option>Deflection hypothesis</option></select>
+<select id="confidence"><option>Unresolved</option><option>Low</option><option>Medium</option><option>High</option></select>
+<p>Timing uncertainty ± <input type=number id="spread" min=0 max=125 value=3> frames</p>
+<textarea id="notes" rows=4 placeholder="Evidence and competing explanations"></textarea>
+<button id="add">Save annotation</button><button id="exporter">Export history</button>
+<p id="message"></p><div id="historyList"></div>
+<p>Export before closing. Entries are held only in this page. Use a new version to revise an earlier label.</p></section></main>
+<p>Bassek, Rein, Weber & Memmert · DFL tracking · CC BY 4.0 · <a href="https://doi.org/10.6084/m9.figshare.28196177.v1">source</a> · converted and windowed locally</p>
+<script>
+const rows=__QUEUE__,log=[],ctx=field.getContext('2d')
+rows.forEach((r,i)=>which.add(new Option((i+1)+' / '+rows.length+'　'+r.match+' · '+r.id,i)))
+let timer,shown=false;const exposed=new Set()
+const current=()=>rows[+which.value],pt=p=>[525+p[0]*10,340-p[1]*10]
+function render(){
+let r=current(),t=+seek.value,f=r.frames[t]
+stamp.textContent='f '+(r.release+t-25)+' · Z '+(t<25?'—':r.z[t].toFixed(2))+' · '+((t-25)/25).toFixed(2)+' s'
+ctx.fillStyle='#133d38';ctx.fillRect(0,0,1050,680);ctx.strokeStyle='#90aeb4';ctx.lineWidth=2
+for(let x of [0,885])ctx.strokeRect(x,138,165,404)
+ctx.strokeRect(0,0,525,680);ctx.strokeRect(525,0,525,680)
+for(let k of [...Object.keys(f),'ball']){
+ let ball=k==='ball',color=ball?'white':k[0]==='1'?'#ffb547':'#85e8ff'
+ ctx.strokeStyle=color;ctx.beginPath()
+ for(let j=Math.max(0,t-14);j<=t;j++){let p=ball?r.ball[j]:r.frames[j][k];if(p)ctx.lineTo(...pt(p));else ctx.beginPath()}
+ ctx.stroke()
+ let p=ball?r.ball[t]:f[k];if(!p)continue
+ let [x,y]=pt(p);ctx.beginPath();ctx.arc(x,y,ball?7:k===actor.value?17:11,0,7);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#061921';ctx.stroke()
+}
+suggestions.replaceChildren()
+show.disabled=!log.some(v=>v.corner===r.id&&v.match===r.match&&v.reviewer===reviewer.value.trim())
+if(!show.disabled&&show.checked){shown=true;exposed.add(r.id);for(let z of r.candidates){
+ let b=document.createElement('button');b.textContent='f '+(r.release+z.index-25)+' ±3 · '+z.nearby.map(n=>n.id+' ('+n.distance.toFixed(1)+' m)').join(', ')
+ b.onclick=()=>{seek.value=z.index;render()};suggestions.append(b)}}
+historyList.replaceChildren()
+for(let item of log.filter(x=>x.corner===r.id).reverse()){let p=document.createElement('p');p.textContent=item.reviewer+' v'+item.version+' · '+item.phase+' · f '+item.frame+' · '+item.confidence;historyList.append(p)}
+}
+function step(d){seek.value=+seek.value+d;render()}
+function change(){clearInterval(timer);timer=null;seek.value=25;actor.replaceChildren(new Option('Unknown player',''));show.checked=false;shown=exposed.has(current().id)||log.some(v=>v.corner===current().id&&v.revealed)
+others.value=notes.value='';side.selectedIndex=0;confidence.selectedIndex=body.selectedIndex=phase.selectedIndex=0
+for(let k of new Set(current().frames.flatMap(f=>Object.keys(f))))actor.add(new Option(k,k));render()}
+field.onclick=e=>{let b=field.getBoundingClientRect(),n=Object.entries(current().frames[+seek.value]).map(([k,p])=>[k,Math.hypot(...pt(p).map((z,i)=>z-[(e.clientX-b.left)*1050/b.width,(e.clientY-b.top)*680/b.height][i]))]).sort((a,b)=>a[1]-b[1])[0];actor.value=n&&n[1]<24?n[0]:'';render()}
+reviewer.oninput=()=>{show.checked=false;render()};which.onchange=change;actor.onchange=show.onchange=seek.oninput=render
+next.onclick=()=>{which.selectedIndex=(which.selectedIndex+1)%rows.length;change()}
+play.onclick=()=>{if(timer){clearInterval(timer);timer=null;return}if(+seek.value===125)seek.value=0;timer=setInterval(()=>{step(1);if(+seek.value===125)play.click()},40)}
+add.onclick=()=>{let r=current(),t=+seek.value
+if(!reviewer.value.trim()||!revision.checkValidity()||!spread.checkValidity()||!revision.value||!spread.value)return message.textContent='Reviewer, version and uncertainty required.'
+if(actor.value&&!r.frames[t][actor.value])return message.textContent='Participant unobserved. Select Unknown.'
+const candidates=others.value.split(',').map(v=>v.trim()).filter(Boolean)
+if(candidates.some(k=>!r.frames[t][k]))return message.textContent='Unknown candidate at frame'
+if(log.some(v=>v.match===r.match&&v.corner===r.id&&v.phase===phase.value&&v.reviewer===reviewer.value.trim()&&v.version>=+revision.value))return message.textContent='Increase version'
+log.push({schema:14,candidates,team:side.value,height:r.z[t],source:r.source,match:r.match,corner:r.id,reviewer:reviewer.value.trim(),version:+revision.value,frame:r.release+t-25,uncertainty:+spread.value,position:r.ball[t],actor:actor.value||null,phase:phase.value,body:body.value,confidence:confidence.value,notes:notes.value,revealed:shown})
+message.textContent=log.length+' saved in this session';render()}
+exporter.onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:'application/json'}));a.download='DFL-review14.json';a.click()}
+change()
+</script></html>
