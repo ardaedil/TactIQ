@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+message: "Please cite this software and separately credit any datasets you use."
+title: TactIQ
+type: software
+authors:
+  - family-names: Edil
+    given-names: Arda
